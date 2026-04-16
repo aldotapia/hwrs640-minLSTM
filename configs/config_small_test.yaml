@@ -1,0 +1,56 @@
+data:
+  sequence_length: 20
+  forcing_vars:
+    - prcp
+    - tmax
+    - tmin
+  attribute_vars:
+    - lat
+    - lon
+    - elev_mean
+
+periods:
+  train:
+    start: "1990-01-01"
+    end: "2000-12-31"
+  val:
+    start: "2005-01-01"
+    end: "2010-09-30"
+  eval:
+    start: "1985-01-01"
+    end: "1989-12-30"
+
+model:
+  hidden_dim: 16
+  output_dim: 1
+  output_len: 1
+  depth: 1
+  dropout: 0.0
+
+training:
+  batch_size: 256
+  epochs: 10
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+
+outputs:
+  dir: "outputs"
+  model: "best_model.pt"
+  norm_stats: "norm_stats.pt"
+  history: "history.csv"
+  loss_plot: "loss.png"
+  kge_plot: "kge.png"
+  eval_plot: "eval_kge_panel.png"
+  eval_report: "eval_report.txt"
+  forcing_hist: "forcing_hist.png"
+  attr_hist: "attr_hist.png"
+  availability_plot: "data_availability.png"
+
+callbacks:
+  early_stopping:
+    patience: 6
+    min_delta: 1.0e-6
+  reduce_lr_on_plateau:
+    factor: 0.5
+    patience: 3
+    min_lr: 1.0e-6

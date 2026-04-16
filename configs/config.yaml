@@ -1,0 +1,65 @@
+data:
+  sequence_length: 365
+  forcing_vars:
+    - prcp
+    - tmax
+    - tmin
+    - srad
+    - vp
+  attribute_vars:
+    - lat
+    - lon
+    - elev_mean
+    - slope_mean
+    - area_km2
+    - mean_prcp
+    - mean_pet
+    - aridity
+    - frac_snow
+    - frac_forest
+
+periods:
+  train:
+    start: "1988-01-01"
+    end: "2004-12-31"
+  val:
+    start: "2005-01-01"
+    end: "2010-09-30"
+  eval:
+    start: "1981-10-01"
+    end: "1987-12-31"
+
+model:
+  hidden_dim: 64
+  output_dim: 1
+  output_len: 1
+  depth: 3
+  dropout: 0.1
+
+training:
+  batch_size: 256
+  epochs: 50
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+
+outputs:
+  dir: "outputs"
+  model: "best_model.pt"
+  norm_stats: "norm_stats.pt"
+  history: "history.csv"
+  loss_plot: "loss.png"
+  kge_plot: "kge.png"
+  eval_plot: "eval_kge_panel.png"
+  eval_report: "eval_report.txt"
+  forcing_hist: "forcing_hist.png"
+  attr_hist: "attr_hist.png"
+  availability_plot: "data_availability.png"
+
+callbacks:
+  early_stopping:
+    patience: 10
+    min_delta: 1.0e-6
+  reduce_lr_on_plateau:
+    factor: 0.5
+    patience: 5
+    min_lr: 1.0e-6

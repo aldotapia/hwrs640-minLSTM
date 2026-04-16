@@ -1,0 +1,58 @@
+[project]
+name = "hwrs640-minlstm"
+version = "0.1.0"
+description = "Environment for running minimalLSTM for MiniCamels"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "aiohttp>=3.13.5",
+    "click>=8.0",
+    "ipykernel>=7.2.0",
+    "jupyter>=1.1.1",
+    "matplotlib>=3.10.8",
+    "minicamels",
+    "numpy>=2.4.4",
+    "pyyaml>=6.0",
+    "requests>=2.33.1",
+    "torch>=2.11.0",
+]
+
+[tool.uv.sources]
+minicamels = { git = "https://github.com/BennettHydroLab/minicamels.git" }
+
+[dependency-groups]
+dev = [
+    "pylint>=4.0.5",
+    "pytest>=9.0.3",
+    "ruff>=0.15.10",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.pylint.main]
+source-roots = ["src"]
+
+[tool.pylint.messages_control]
+# E0401: import-error — false positives for local src/ imports
+# E1102: not-callable — false positive for torch.nn.functional calls
+# E1120: no-value-for-argument — false positive for click command decorators
+# R0801: duplicate-code — inherent in CLI pattern (device setup, dataset construction)
+disable = ["E0401", "E1102", "E1120", "R0801", "R0917", "C0415"]
+
+[tool.pylint.format]
+max-line-length = 120
+
+[tool.pylint.design]
+max-args = 12
+max-locals = 36
+max-statements = 70
+max-attributes = 20
+max-bool-expr = 6
+
+[tool.pylint.basic]
+# Allow single-letter and ML-convention names: X tensors, axis vars, metric vars
+good-names = ["i", "j", "k", "f", "r", "q", "a", "b", "n", "x", "y", "ax", "ds", "im"]
