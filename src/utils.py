@@ -159,6 +159,20 @@ def rmse(obs: np.ndarray, sim: np.ndarray) -> float:
     return float(np.sqrt(np.mean((obs - sim) ** 2)))
 
 
+def mae(obs: np.ndarray, sim: np.ndarray) -> float:
+    """
+    Mean Absolute Error.
+
+    Args:
+        obs: Observed values.
+        sim: Simulated values.
+
+    Returns:
+        Mean Absolute Error.
+    """
+    return float(np.mean(np.abs(obs - sim)))
+
+
 def pearson_r(obs: np.ndarray, sim: np.ndarray) -> float:
     """Pearson correlation coefficient between obs and sim.
 
@@ -178,7 +192,7 @@ def compute_all(obs: np.ndarray, sim: np.ndarray) -> dict[str, float]:
 
     Keys
     ----
-    nse, log_nse, kge, kge_ss, pbias, rmse, pearson_r
+    nse, log_nse, kge, kge_ss, pbias, rmse, mae, pearson_r
     """
     return {
         "nse":       nse(obs, sim),
@@ -187,5 +201,6 @@ def compute_all(obs: np.ndarray, sim: np.ndarray) -> dict[str, float]:
         "kge_ss":    kge_ss(obs, sim),
         "pbias":     pbias(obs, sim),
         "rmse":      rmse(obs, sim),
+        "mae":       mae(obs, sim),
         "pearson_r": pearson_r(obs, sim),
     }

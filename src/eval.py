@@ -98,9 +98,45 @@ def all_metrics_per_basin(
     Returns:
         Dict mapping metric name to 1-D array of per-basin values.
     """
-    keys = ["nse", "log_nse", "kge", "kge_ss", "pbias", "rmse", "pearson_r"]
+    keys = ["nse", "log_nse", "kge", "kge_ss", "pbias", "rmse", "mae", "pearson_r"]
     rows: list[dict] = [compute_all(obs, sim) for obs, sim in basin_results.values()]
     return {k: np.array([r[k] for r in rows], dtype=np.float32) for k in keys}
+
+
+def _ecdf(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return sorted x values and empirical CDF y values for finite entries."""
+    xs = np.sort(data[np.isfinite(data)])
+    if len(xs) == 0:
+        return np.array([]), np.array([])
+    ys = np.arange(1, len(xs) + 1) / len(xs)
+    return xs, ys
+
+
+def _exceedance(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return sorted x values and exceedance probabilities (decreasing step)."""
+    xs = np.sort(data[np.isfinite(data)])
+    if len(xs) == 0:
+        return np.array([]), np.array([])
+    ys = 1.0 - (np.arange(len(xs)) / len(xs))
+    return xs, ys
+
+
+def _kde(data: np.ndarray, n: int = 200) -> tuple[np.ndarray, np.ndarray]:
+    """Return KDE x/y values for finite entries; empty arrays when unstable."""
+    clean = data[np.isfinite(data)]
+    if len(clean) < 2 or clean.std() < 1e-10:
+        return np.array([]), np.array([])
+    try:
+        xs = np.linspace(clean.min(), clean.max(), n)
+        ys = gaussian_kde(clean)(xs)
+    except (ValueError, np.linalg.LinAlgError):
+        return np.array([]), np.array([])
+    return xs, ys
+
+
+def _safe_filename(text: str) -> str:
+    """Return a filesystem-safe filename fragment."""
+    return "".join(ch if ch.isalnum() or ch in ("-", "_", ".") else "_" for ch in text)
 
 
 def plot_eval_panel(
@@ -108,17 +144,23 @@ def plot_eval_panel(
     r_vals: np.ndarray,
     alpha_vals: np.ndarray,
     beta_vals: np.ndarray,
+    nse_vals: np.ndarray,
+    mae_vals: np.ndarray,
     output_path: str,
 ) -> None:
     """
-    Four-panel figure: ECDF of KGE, PDF of r (correlation), PDF of alpha
-    (variability ratio), PDF of beta (bias ratio).
+    Three-block evaluation figure:
+    1) KGE decomposition (KGE ECDF + KDEs of r/alpha/beta),
+    2) ECDF for NSE,
+    3) Decreasing step (exceedance) for MAE.
 
     Args:
         kge_vals: Per-basin KGE values.
         r_vals: Per-basin Pearson r values.
         alpha_vals: Per-basin alpha (std ratio) values.
         beta_vals: Per-basin beta (mean ratio) values.
+        nse_vals: Per-basin NSE values.
+        mae_vals: Per-basin MAE values.
         output_path: File path to save the figure.
     """
     import matplotlib
@@ -130,25 +172,18 @@ def plot_eval_panel(
     c_r     = "#219ebc"
     c_alpha = "#ffb703"
     c_beta  = "#fb8500"
+    c_nse   = "#8ecae6"
+    c_mae   = "#ff006e"
     c_ref   = "gray"
 
-    def _ecdf(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        xs = np.sort(data[np.isfinite(data)])
-        ys = np.arange(1, len(xs) + 1) / len(xs)
-        return xs, ys
+    fig = plt.figure(figsize=(20, 5), constrained_layout=True)
+    gs = fig.add_gridspec(1, 2, width_ratios=[3.2, 1.8])
+    gs_left = gs[0].subgridspec(1, 4)
+    gs_right = gs[1].subgridspec(2, 1, hspace=0.12)
 
-    def _kde(data: np.ndarray, n: int = 200) -> tuple[np.ndarray, np.ndarray]:
-        clean = data[np.isfinite(data)]
-        if len(clean) < 2 or clean.std() < 1e-10:
-            return np.array([]), np.array([])
-        try:
-            xs = np.linspace(clean.min(), clean.max(), n)
-            ys = gaussian_kde(clean)(xs)
-        except (ValueError, np.linalg.LinAlgError):
-            return np.array([]), np.array([])
-        return xs, ys
-
-    fig, axes = plt.subplots(1, 4, figsize=(16, 4), constrained_layout=True)
+    axes = [fig.add_subplot(gs_left[0, i]) for i in range(4)]
+    ax_nse = fig.add_subplot(gs_right[0, 0])
+    ax_mae = fig.add_subplot(gs_right[1, 0])
 
     # ECDF of KGE
     ax = axes[0]
@@ -198,12 +233,88 @@ def plot_eval_panel(
     ax.legend(fontsize=8)
     ax.grid(linestyle=":", alpha=0.4)
 
-    fig.suptitle("KGE decomposition - all basins",
-                 fontsize=13, fontweight="bold")
+    # ECDF of NSE
+    nse_xs, nse_ys = _ecdf(nse_vals)
+    if len(nse_xs) > 0:
+        ax_nse.step(nse_xs, nse_ys, color=c_nse, linewidth=2, where="post", label="NSE")
+    ax_nse.axvline(0.0, color=c_ref, linewidth=0.8, linestyle="--", label="NSE = 0")
+    ax_nse.set_xlim(-1.0, 1.0)
+    ax_nse.set_xlabel("NSE")
+    ax_nse.set_ylabel("ECDF")
+    ax_nse.set_title("NSE across basins")
+    ax_nse.legend(fontsize=8)
+    ax_nse.grid(linestyle=":", alpha=0.4)
+
+    # Decreasing step curve for MAE (exceedance probability)
+    mae_xs, mae_ys = _exceedance(mae_vals)
+    if len(mae_xs) > 0:
+        mae_clean = mae_xs[np.isfinite(mae_xs)]
+        label = "MAE exceedance"
+        mae_plot_x = mae_xs
+        if len(mae_clean) > 1:
+            q01, q99 = np.percentile(mae_clean, [1, 99])
+            if q99 > q01:
+                mae_plot_x = np.clip(mae_xs, q01, q99)
+                label = f"MAE exceedance (clipped {q01:.3f}-{q99:.3f})"
+        ax_mae.step(mae_plot_x, mae_ys, color=c_mae, linewidth=2, where="post", label=label)
+        mae_med = float(np.median(mae_xs))
+        ax_mae.axvline(mae_med, color=c_mae, linewidth=0.8, linestyle=":", alpha=0.8, label=f"MAE median = {mae_med:.3f}")
+
+    ax_mae.set_xlabel("MAE")
+    ax_mae.set_ylabel("Exceedance prob.")
+    ax_mae.set_title("MAE across basins (decreasing)")
+    ax_mae.set_ylim(0.0, 1.02)
+    ax_mae.legend(fontsize=8)
+    ax_mae.grid(linestyle=":", alpha=0.4)
+
+    fig.suptitle("KGE decomposition + NSE ECDF + MAE exceedance", fontsize=13, fontweight="bold")
 
     fig.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    click.echo(f"Eval panel saved to {output_path}")
+    click.echo(f"Evaluation summary figure saved to {output_path}")
+
+
+def plot_catchment_timeseries(
+    basin_results: dict[str, tuple[np.ndarray, np.ndarray]],
+    output_dir: Path,
+) -> None:
+    """
+    Save one hydrograph per basin with obs/sim and title including basin id + KGE.
+
+    Args:
+        basin_results: Dict mapping basin_id to (obs, sim) pairs.
+        output_dir: Destination directory for per-basin PNG plots.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for basin_id, (obs, sim) in basin_results.items():
+        clean_mask = np.isfinite(obs) & np.isfinite(sim)
+        if not np.any(clean_mask):
+            click.echo(f"  WARNING: basin {basin_id} skipped — no finite obs/sim pairs")
+            continue
+
+        obs_clean = obs[clean_mask]
+        sim_clean = sim[clean_mask]
+        kge_val, _, _, _ = kge_components(obs_clean, sim_clean)
+        x = np.arange(len(obs_clean))
+
+        fig, ax = plt.subplots(figsize=(12, 3.5), constrained_layout=True)
+        ax.plot(x, obs_clean, color="#023047", linewidth=1.2, label="Observed")
+        ax.plot(x, sim_clean, color="#fb8500", linewidth=1.0, alpha=0.85, label="Modeled")
+        ax.set_xlabel("Timestep")
+        ax.set_ylabel("Streamflow")
+        ax.set_title(f"Basin {basin_id} | KGE={kge_val:.3f}")
+        ax.grid(linestyle=":", alpha=0.35)
+        ax.legend(loc="upper right", fontsize=8)
+
+        fig_path = output_dir / f"{_safe_filename(basin_id)}_obs_vs_sim.png"
+        fig.savefig(fig_path, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+    click.echo(f"Per-catchment hydrographs saved to {output_dir}")
+
 
 def _stats_block(name: str, values: np.ndarray) -> str:
     """Format a summary statistics block for one metric."""
@@ -267,6 +378,7 @@ def write_report(
         "kge_ss":    "KGE_ss     (KGE Skill Score vs mean-flow)",
         "pbias":     "PBIAS      (Percent Bias, %)",
         "rmse":      "RMSE       (Root Mean Square Error)",
+        "mae":       "MAE        (Mean Absolute Error)",
         "pearson_r": "Pearson r  (correlation)",
     }
 
@@ -339,8 +451,9 @@ def evaluate(config: str, checkpoint: str | None) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     ckpt_path = checkpoint or str(out_dir / o_cfg.get("model", "best_model.pt"))
-    eval_plot   = str(out_dir / o_cfg.get("eval_plot",   "eval_kge_panel.png"))
+    eval_plot   = str(out_dir / o_cfg.get("eval_plot",   "eval_summary_panel.png"))
     eval_report = str(out_dir / o_cfg.get("eval_report", "eval_report.txt"))
+    eval_ts_dir = out_dir / o_cfg.get("eval_timeseries_dir", "eval_timeseries")
 
     device = get_device()
     click.echo(f"Device: {device}")
@@ -404,7 +517,8 @@ def evaluate(config: str, checkpoint: str | None) -> None:
     n_basins = len(basin_results)
     click.echo(f"Evaluated {n_basins} basins  |  median KGE: {float(np.nanmedian(kge_arr)):.4f}")
 
-    plot_eval_panel(kge_arr, r_arr, alpha_arr, beta_arr, eval_plot)
+    plot_eval_panel(kge_arr, r_arr, alpha_arr, beta_arr, metrics["nse"], metrics["mae"], eval_plot)
+    plot_catchment_timeseries(basin_results, eval_ts_dir)
     write_report(cfg, r_arr, alpha_arr, beta_arr, metrics, eval_report)
 
 

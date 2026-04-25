@@ -100,7 +100,8 @@ class MinLSTMBlock(nn.Module):
 
 class MinLSTM(nn.Module):
     """
-    Stacked MinLSTM cells with GELU activations between blocks and a dropout-linear readout.
+    Stacked MinLSTM cells with GELU activations between blocks and a
+    dropout-linear readout followed by ReLU to enforce non-negative flows.
 
     Args:
         input_dim: The number of input features.
@@ -141,6 +142,7 @@ class MinLSTM(nn.Module):
             ],
             nn.Dropout(dropout),
             nn.Linear(in_features=hidden_dim, out_features=output_dim),
+            nn.ReLU(),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

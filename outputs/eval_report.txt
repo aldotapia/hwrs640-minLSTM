@@ -5,7 +5,7 @@
 MODEL
 -----
 MinLSTM — minimal Long Short-Term Memory (Feng et al., 2024)
-Architecture : 3 stacked MinLSTMBlock layers
+Architecture : 4 stacked MinLSTMBlock layers
                hidden_dim=64, dropout=0.1
                output_dim=1, output_len=1
 Inputs       : 5 dynamic forcing(s): prcp, tmax, tmin, srad, vp
@@ -25,88 +25,96 @@ ALL METRICS — PER-BASIN SUMMARY
 --------------------------------
   NSE        (Nash-Sutcliffe Efficiency)
     n        : 50
-    min      : -0.4655
-    Q25      : 0.6270
-    median   : 0.7504
-    mean     : 0.6588
-    Q75      : 0.8472
-    max      : 0.9307
+    min      : -0.7818
+    Q25      : 0.5432
+    median   : 0.7489
+    mean     : 0.6478
+    Q75      : 0.8416
+    max      : 0.9250
   logNSE     (NSE on log-transformed flows)
-    n        : 35
-    min      : 0.1192
-    Q25      : 0.7510
-    median   : 0.8261
-    mean     : 0.7865
-    Q75      : 0.8858
-    max      : 0.9517
+    n        : 50
+    min      : -38.4431
+    Q25      : -1.2873
+    median   : 0.6605
+    mean     : -2.8769
+    Q75      : 0.8322
+    max      : 0.9628
   KGE        (Kling-Gupta Efficiency)
     n        : 50
-    min      : -1.4351
-    Q25      : 0.5644
-    median   : 0.7293
-    mean     : 0.6294
-    Q75      : 0.8156
-    max      : 0.9111
+    min      : -0.2373
+    Q25      : 0.5584
+    median   : 0.7056
+    mean     : 0.6469
+    Q75      : 0.7821
+    max      : 0.9623
   KGE_ss     (KGE Skill Score vs mean-flow)
     n        : 50
-    min      : -0.7219
-    Q25      : 0.6920
-    median   : 0.8086
-    mean     : 0.7379
-    Q75      : 0.8696
-    max      : 0.9372
+    min      : 0.1251
+    Q25      : 0.6877
+    median   : 0.7919
+    mean     : 0.7503
+    Q75      : 0.8459
+    max      : 0.9733
   PBIAS      (Percent Bias, %)
     n        : 50
-    min      : -28.8669
-    Q25      : -9.7846
-    median   : -1.7309
-    mean     : 4.8607
-    Q75      : 6.8553
-    max      : 240.1056
+    min      : -56.9393
+    Q25      : -20.3394
+    median   : -11.5975
+    mean     : -9.6508
+    Q75      : -0.0885
+    max      : 46.7935
   RMSE       (Root Mean Square Error)
     n        : 50
-    min      : 0.1274
-    Q25      : 0.6718
-    median   : 0.9779
-    mean     : 1.3039
-    Q75      : 1.7961
-    max      : 4.8960
+    min      : 0.0924
+    Q25      : 0.6895
+    median   : 0.9939
+    mean     : 1.3119
+    Q75      : 1.8418
+    max      : 4.0112
+  MAE        (Mean Absolute Error)
+    n        : 50
+    min      : 0.0431
+    Q25      : 0.2866
+    median   : 0.4180
+    mean     : 0.5589
+    Q75      : 0.7582
+    max      : 2.0939
   Pearson r  (correlation)
     n        : 50
-    min      : 0.2699
-    Q25      : 0.8065
-    median   : 0.8891
-    mean     : 0.8425
-    Q75      : 0.9320
-    max      : 0.9707
+    min      : 0.2113
+    Q25      : 0.7950
+    median   : 0.8819
+    mean     : 0.8313
+    Q75      : 0.9270
+    max      : 0.9700
 
 KGE DECOMPOSITION
 ------------------
   Pearson r  (timing)
     n        : 50
-    min      : 0.2699
-    Q25      : 0.8065
-    median   : 0.8891
-    mean     : 0.8425
-    Q75      : 0.9320
-    max      : 0.9707
+    min      : 0.2113
+    Q25      : 0.7950
+    median   : 0.8819
+    mean     : 0.8313
+    Q75      : 0.9270
+    max      : 0.9700
 
   alpha  (variability ratio  std_sim / std_obs)
     n        : 50
-    min      : 0.2501
-    Q25      : 0.7118
-    median   : 0.8371
-    mean     : 0.8378
-    Q75      : 0.9478
-    max      : 1.4714
+    min      : 0.2354
+    Q25      : 0.7110
+    median   : 0.7992
+    mean     : 0.8175
+    Q75      : 0.9208
+    max      : 1.4960
 
   beta   (bias ratio  mean_sim / mean_obs)
     n        : 50
-    min      : 0.7113
-    Q25      : 0.9022
-    median   : 0.9827
-    mean     : 1.0486
-    Q75      : 1.0686
-    max      : 3.4011
+    min      : 0.4306
+    Q25      : 0.7966
+    median   : 0.8840
+    mean     : 0.9035
+    Q75      : 0.9991
+    max      : 1.4679
 
 ============================================================

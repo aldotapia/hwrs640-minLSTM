@@ -33,12 +33,12 @@ model:
   hidden_dim: 64
   output_dim: 1
   output_len: 1
-  depth: 3
+  depth: 4
   dropout: 0.1
 
 training:
   batch_size: 256
-  epochs: 50
+  epochs: 100
   learning_rate: 1.0e-3
   weight_decay: 1.0e-4
 
@@ -49,8 +49,9 @@ outputs:
   history: "history.csv"
   loss_plot: "loss.png"
   kge_plot: "kge.png"
-  eval_plot: "eval_kge_panel.png"
+  eval_plot: "eval_summary_panel.png"
   eval_report: "eval_report.txt"
+  eval_timeseries_dir: "eval_timeseries"
   forcing_hist: "forcing_hist.png"
   attr_hist: "attr_hist.png"
   availability_plot: "data_availability.png"
